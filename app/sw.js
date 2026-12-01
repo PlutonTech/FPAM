@@ -6,7 +6,7 @@
      - Built assets (hashed filenames): cache first.
      - Fonts / icon CSS: cached, refreshed in the background.
      - API calls and map tiles: never cached. */
-const VERSION = 'fpamas-v1';
+const VERSION = 'fpamas-v2';   // bumped when built files moved from assets/ to static/
 const SCOPE = self.registration.scope;               // e.g. https://site/app/
 const SHELL = SCOPE + 'index.html';
 
@@ -35,7 +35,7 @@ self.addEventListener('fetch', e => {
     }).catch(() => caches.match(SHELL)));
     return;
   }
-  if (url.startsWith(SCOPE + 'assets/') || url.startsWith(SCOPE + 'templates/')) {
+  if (url.startsWith(SCOPE + 'static/') || url.startsWith(SCOPE + 'templates/')) {
     e.respondWith(caches.match(req).then(hit => hit || fetch(req).then(res => {
       if (res.ok) { const copy = res.clone(); caches.open(VERSION).then(c => c.put(req, copy)); }
       return res;

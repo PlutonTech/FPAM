@@ -41,6 +41,10 @@ export default defineConfig(({ mode }) => {
   const rmsOff = env.VITE_RMS === 'off'
   return {
     plugins: [react(), csp(env.VITE_API_BASE || DEFAULT_API)],
+    // Built files go in static/, not the default assets/: the Asset Registry
+    // lives at /app/assets, and a real assets/ folder there made a refresh or
+    // direct link to the registry return a build file instead of the page.
+    build: { assetsDir: 'static' },
     define: { __BUILD_ID__: JSON.stringify(new Date().toISOString()) },
     resolve: {
       alias: {

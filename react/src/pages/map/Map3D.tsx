@@ -2,6 +2,12 @@ import { useEffect, useRef } from 'react';
 import * as maplibregl from 'maplibre-gl';
 import type { GeoJSONSource, Map as MlMap, StyleSpecification } from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
+// MapLibre 6 looks for its worker next to its own module, which after bundling
+// is the wrong folder ("Worker failed to load": no map data, no points). Bundle
+// the worker file and point MapLibre at it.
+import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url';
+
+maplibregl.setWorkerUrl(workerUrl);
 
 // 3D view for the Live Map: terrain (AWS open elevation tiles), 3D building
 // shapes (OpenFreeMap / OpenStreetMap data) and the assets as coloured points.

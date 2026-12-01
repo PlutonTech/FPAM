@@ -660,6 +660,9 @@ fieldset:disabled .switch { opacity: .6; cursor: not-allowed; }
 .pdf-name { display: grid; min-width: 0; flex: 1; font-size: 13px; }
 .pdf-name > span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .map3d { position: absolute; inset: 0; }
+/* MapLibre's stylesheet (loaded with the 3D chunk) sets .maplibregl-map to
+   position: relative, which collapsed the map to a 300px strip. */
+.map3d.maplibregl-map { position: absolute; inset: 0; width: auto; height: auto; }
 .map-status-full { display: grid; place-items: center; color: var(--text2); }
 .map3d-tip .maplibregl-popup-content { padding: 6px 9px; font-size: 12px; border-radius: 6px; }
 .map3d .maplibregl-ctrl-bottom-right { bottom: 28px; }
