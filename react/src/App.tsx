@@ -35,6 +35,14 @@ const SystemHealthPage = lazy(() => import('./pages/SystemHealthPage'));
 const ScanPage = lazy(() => import('./pages/ScanPage'));
 const ReportsPage = lazy(() => import('./pages/reports/ReportsPage'));
 const BtmPage = lazy(() => import('./pages/btm/BtmPage'));
+const RegistryLayout = lazy(() => import('./pages/btm/RegistryLayout'));
+const RegistryDashboard = lazy(() => import('./pages/btm/RegistryDashboard'));
+const SchoolsList = lazy(() => import('./pages/btm/Schools').then(m => ({ default: m.SchoolsList })));
+const SchoolDetail = lazy(() => import('./pages/btm/Schools').then(m => ({ default: m.SchoolDetail })));
+const Programmes = lazy(() => import('./pages/btm/Programmes'));
+const People = lazy(() => import('./pages/btm/People'));
+const ComingSoon = lazy(() => import('./pages/btm/RegistryLayout').then(m => ({ default: m.ComingSoon })));
+const SchoolPortalPage = lazy(() => import('./pages/SchoolPortalPage'));
 const PdfToolsPage = lazy(() => import('./pages/PdfToolsPage'));
 const NewsAdminPage = lazy(() => import('./pages/NewsAdminPage'));
 
@@ -75,6 +83,9 @@ export default function App() {
             <Route path="/reset-password" element={<ResetPasswordPage />} />
             {/* Printed asset QR labels point here; public for anyone who scans one. */}
             <Route path="/a/:id" element={<Suspense fallback={pageLoading}><ScanPage /></Suspense>} />
+            {/* Training schools apply to the BTM registry; the token in the link is their key. */}
+            <Route path="/school-portal" element={<Suspense fallback={pageLoading}><SchoolPortalPage /></Suspense>} />
+            <Route path="/school-portal/:token" element={<Suspense fallback={pageLoading}><SchoolPortalPage /></Suspense>} />
             {/* Revenue Management System prototype (absent when VITE_RMS=off) */}
             {rmsPublicRoutes(pageLoading)}
             <Route path="/portal" element={<RequireAuth portal><Suspense fallback={pageLoading}><PortalPage /></Suspense></RequireAuth>} />
@@ -100,7 +111,17 @@ export default function App() {
               <Route path="data-quality" element={<DataQualityPage />} />
               <Route path="system" element={<SystemHealthPage />} />
               <Route path="reports" element={<ReportsPage />} />
-              <Route path="btm" element={<BtmPage />} />
+              <Route path="btm" element={<RegistryLayout />}>
+                <Route index element={<RegistryDashboard />} />
+                <Route path="schools" element={<SchoolsList />} />
+                <Route path="schools/:id" element={<SchoolDetail />} />
+                <Route path="programmes" element={<Programmes />} />
+                <Route path="people" element={<People />} />
+                <Route path="assessment" element={<ComingSoon section="assessment" />} />
+                <Route path="certificates" element={<ComingSoon section="certificates" />} />
+                <Route path="assets" element={<BtmPage />} />
+                <Route path="reports" element={<ComingSoon section="reports" />} />
+              </Route>
               <Route path="pdf-tools" element={<PdfToolsPage />} />
               <Route path="news" element={<NewsAdminPage />} />
               {rmsStaffRoutes()}

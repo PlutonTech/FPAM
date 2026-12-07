@@ -35,11 +35,8 @@ export default function BtmPage() {
   useEffect(() => { assetsApi.fetchAllAssets().then(setAssets).catch(() => {}); }, []);
 
   return (
-    <div className="page">
-      <header className="page-header">
-        <div><h1 className="page-title">Building Training &amp; Maintenance</h1>
-          <div className="page-sub">Planned maintenance, work orders and training across federal buildings</div></div>
-      </header>
+    <div>
+      <div className="cell-sub" style={{ marginBottom: 10 }}>Facilities and maintenance: planned maintenance, work orders and training sessions across federal buildings.</div>
       {error && <div className="form-error">{error}</div>}
       {summary && !summary.canManage && <div className="alert alert-info" style={{ marginBottom: 12 }}><i className="fa-solid fa-eye" /> View only. Changes are made by the Building Training &amp; Maintenance division.</div>}
       <div className="tab-bar card" role="tablist" style={{ marginBottom: 12 }}>
