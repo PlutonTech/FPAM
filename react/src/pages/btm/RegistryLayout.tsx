@@ -2,11 +2,12 @@ import { Suspense } from 'react';
 import { NavLink, Outlet } from 'react-router-dom';
 
 // Building Training & Maintenance division workspace: the Capacity
-// Development Registry, with the spec's section navigation. Phase 1 built
-// Dashboard, Schools, Programmes and People; phase 2 Assessment (cohorts,
-// attendance, results); phase 3 Certificates (with public verification and
-// skills passports); Assets holds the division's maintenance work; Reports follow.
-const SECTIONS: [string, string, string, boolean?][] = [
+// Development Registry, with the spec's section navigation: Dashboard, Schools,
+// Programmes, People (phase 1); Assessment (phase 2: cohorts, attendance,
+// results); Certificates (phase 3: verification, skills passports); Reports
+// (phase 4: report centre, outcomes & skills gaps, skills map); and Assets,
+// the division's maintenance work.
+const SECTIONS: [string, string, string][] = [
   ['', 'Dashboard', 'fa-gauge'],
   ['schools', 'Schools', 'fa-school'],
   ['programmes', 'Programmes', 'fa-book-open'],
@@ -14,7 +15,7 @@ const SECTIONS: [string, string, string, boolean?][] = [
   ['assessment', 'Assessment', 'fa-clipboard-check'],
   ['certificates', 'Certificates', 'fa-certificate'],
   ['assets', 'Assets', 'fa-building'],
-  ['reports', 'Reports', 'fa-chart-column', true],
+  ['reports', 'Reports', 'fa-chart-column'],
 ];
 
 export default function RegistryLayout() {
@@ -22,31 +23,16 @@ export default function RegistryLayout() {
     <div className="page">
       <header className="page-header" style={{ marginBottom: 10 }}>
         <div><h1 className="page-title">Building Training &amp; Maintenance</h1>
-          <div className="page-sub">Capacity Development Registry: training schools, programmes, trainers and trainees, cohorts and assessment, and the division's maintenance work</div></div>
+          <div className="page-sub">Capacity Development Registry: training schools, programmes, trainers and trainees, cohorts and assessment, certificates, reports and the division's maintenance work</div></div>
       </header>
       <nav className="cdr-nav card" aria-label="Registry sections">
-        {SECTIONS.map(([to, label, icon, later]) => (
-          <NavLink key={label} to={to ? `/btm/${to}` : '/btm'} end={!to} className={({ isActive }) => `cdr-nav-item${isActive ? ' active' : ''}${later ? ' later' : ''}`}>
-            <i className={`fa-solid ${icon}`} /> {label}{later && <span className="nav-soon-tag">Soon</span>}
+        {SECTIONS.map(([to, label, icon]) => (
+          <NavLink key={label} to={to ? `/btm/${to}` : '/btm'} end={!to} className={({ isActive }) => `cdr-nav-item${isActive ? ' active' : ''}`}>
+            <i className={`fa-solid ${icon}`} /> {label}
           </NavLink>
         ))}
       </nav>
       <Suspense fallback={<div className="card loading"><i className="fa-solid fa-spinner fa-spin" /> Loading…</div>}><Outlet /></Suspense>
-    </div>
-  );
-}
-
-const LATER: Record<string, [string, string, string[]]> = {
-  reports: ['Reports', 'Phase 4', ['Report centre with fixed KPI definitions', 'Draft → review → approved trail', 'PDF, Excel and CSV exports; graduate outcomes and skills gaps; national skills map layers']],
-};
-
-export function ComingSoon({ section }: { section: keyof typeof LATER }) {
-  const [title, phase, items] = LATER[section];
-  return (
-    <div className="card empty-state" style={{ textAlign: 'left', alignItems: 'flex-start', padding: 24 }}>
-      <div className="empty-title"><i className="fa-solid fa-person-digging" /> {title} arrives in {phase}</div>
-      <ul style={{ marginTop: 10 }}>{items.map(i => <li key={i}>{i}</li>)}</ul>
-      <div className="cell-sub">It builds on the schools, programmes, competencies and people registered now.</div>
     </div>
   );
 }

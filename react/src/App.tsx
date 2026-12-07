@@ -49,7 +49,7 @@ const AssessCohort = lazy(() => import('./pages/btm/AssessCohort'));
 const Certificates = lazy(() => import('./pages/btm/Certificates'));
 const VerifyPage = lazy(() => import('./pages/VerifyPage').then(m => ({ default: m.VerifyPage })));
 const PassportPage = lazy(() => import('./pages/VerifyPage').then(m => ({ default: m.PassportPage })));
-const ComingSoon = lazy(() => import('./pages/btm/RegistryLayout').then(m => ({ default: m.ComingSoon })));
+const CdrReports = lazy(() => import('./pages/btm/Reports'));
 const SchoolPortalPage = lazy(() => import('./pages/SchoolPortalPage'));
 const PdfToolsPage = lazy(() => import('./pages/PdfToolsPage'));
 const NewsAdminPage = lazy(() => import('./pages/NewsAdminPage'));
@@ -135,7 +135,7 @@ export default function App() {
                 <Route path="assessment/sessions/:id" element={<LiveSession />} />
                 <Route path="certificates" element={<Certificates />} />
                 <Route path="assets" element={<BtmPage />} />
-                <Route path="reports" element={<ComingSoon section="reports" />} />
+                <Route path="reports" element={<CdrReports />} />
               </Route>
               <Route path="pdf-tools" element={<PdfToolsPage />} />
               <Route path="news" element={<NewsAdminPage />} />

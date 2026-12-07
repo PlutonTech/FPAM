@@ -41,7 +41,7 @@ export default function RegistryDashboard() {
         ))}
         <Link to="/btm/assessment?low=1" className={`card kpi kpi-${s.attendanceRate !== null && s.attendanceRate < 80 ? 'orange' : 'green'}`} style={{ textDecoration: 'none' }} title="Present or late ÷ expected, closed sessions of running cohorts in the last 30 days">
           <div className="kpi-label">Attendance (30 days)</div><div className="kpi-value">{pct(s.attendanceRate)}</div></Link>
-        <Link to="/btm/assessment?status=completed" className="card kpi kpi-navy" style={{ textDecoration: 'none' }} title="Trainees competent in every competency ÷ trainees enrolled, completed cohorts">
+        <Link to="/btm/assessment?status=completed" className="card kpi kpi-navy" style={{ textDecoration: 'none' }} title="Certified trainees ÷ trainees enrolled, completed cohorts">
           <div className="kpi-label">Completion rate</div><div className="kpi-value">{pct(s.completionRate)}</div></Link>
       </div>
       <div className="btm-two">
@@ -63,7 +63,7 @@ export default function RegistryDashboard() {
             <div className="cell-sub" style={{ margin: '8px 0 6px' }}>Facility condition (verified schools)</div>
             <BarList items={cond} />
           </div>
-          <div className="cell-sub" style={{ padding: '0 16px 14px' }}>Completion rate = trainees competent in every competency of a completed cohort ÷ trainees enrolled in completed cohorts.</div>
+          <div className="cell-sub" style={{ padding: '0 16px 14px' }}>Completion rate = certified trainees ÷ trainees enrolled in completed cohorts (same definition as the reports).</div>
         </div>
       </div>
     </>

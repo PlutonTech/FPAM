@@ -828,3 +828,41 @@ textarea.news-body { min-height: 260px; font-family: inherit; line-height: 1.55;
   .verify-result dd { margin-bottom: 6px; }
   .privacy-card.verify-card { padding: 18px; }
 }
+
+/* ── Training registry phase 4: reports, outcomes, skills map ── */
+.report-build { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(160px, 100%), 1fr)); gap: 10px; margin: 14px 0; align-items: end; }
+.report-flow { list-style: none; margin: 0 0 10px; padding: 0; display: flex; gap: 6px 18px; flex-wrap: wrap; font-size: 13px; font-weight: 600; color: var(--text2); }
+.report-flow li { display: flex; gap: 7px; align-items: center; }
+.report-flow li span { width: 22px; height: 22px; border-radius: 50%; display: inline-grid; place-items: center; background: var(--bg); border: 1px solid var(--border); font-size: 11px; }
+.report-flow li.done span { background: var(--success); border-color: var(--success); color: #fff; }
+.report-flow li.now span { background: var(--navy); border-color: var(--navy); color: #fff; }
+.report-table { margin-top: 6px; }
+.kpi-defs { margin: 0; display: grid; gap: 10px; font-size: 13px; }
+.kpi-defs dt { font-weight: 700; color: var(--navy); } .kpi-defs dd { margin: 2px 0 0; color: var(--text2); }
+.funnel { list-style: none; margin: 0; padding: 10px 16px 16px; display: grid; gap: 10px; font-size: 12.5px; }
+.funnel li { display: grid; grid-template-columns: 96px minmax(0, 1fr) 60px; gap: 10px; align-items: center; }
+.funnel-bars { display: grid; gap: 3px; }
+.funnel-bars span { height: 9px; border-radius: 3px; min-width: 2px; }
+.funnel .enr, .funnel-legend .enr { background: #0e2a47; } .funnel .cert, .funnel-legend .cert { background: #d4a017; }
+.funnel-n { text-align: right; color: var(--text2); font-variant-numeric: tabular-nums; }
+.funnel-legend { font-size: 11.5px; color: var(--text2); display: flex; align-items: center; gap: 5px; }
+.funnel-legend span { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-left: 6px; }
+.gap-list { margin: 0; padding: 8px 16px 12px 34px; display: grid; gap: 8px; font-size: 13px; }
+.gap-list li > div { display: inline-block; width: calc(100% - 70px); vertical-align: middle; }
+.gap-list li .tag { float: right; }
+.channel-row { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; padding: 10px 16px; }
+.channel-row > div { background: var(--bg); border-radius: 6px; padding: 8px; text-align: center; display: grid; }
+.channel-row b { font-size: 18px; color: var(--navy); } .channel-row span { font-size: 11px; color: var(--text3); }
+.skills-map-wrap { display: grid; grid-template-columns: minmax(0, 260px) minmax(0, 1fr); gap: 12px; height: calc(100vh - 260px); min-height: 520px; }
+.skills-map-side { padding: 14px; display: flex; flex-direction: column; gap: 6px; overflow: auto; font-size: 13px; }
+.skills-map { overflow: hidden; position: relative; z-index: 0; }
+.skills-sel { margin-top: 10px; border-top: 1px solid var(--border); padding-top: 10px; display: grid; gap: 3px; }
+.skills-legend { margin-top: 8px; display: grid; gap: 6px; font-size: 11.5px; color: var(--text2); }
+.skills-legend span { display: inline-flex; align-items: center; gap: 4px; margin-right: 8px; }
+.skills-legend i { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+@media (max-width: 860px) {
+  .skills-map-wrap { grid-template-columns: minmax(0, 1fr); height: auto; }
+  .skills-map { height: 420px; }
+  .channel-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .funnel li { grid-template-columns: 82px minmax(0, 1fr) 52px; }
+}

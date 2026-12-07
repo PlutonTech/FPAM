@@ -228,6 +228,53 @@ export const verifyUrl = (ref: string) => publicUrl(`/verify/${ref}`);
 export const passportUrl = (token: string) => publicUrl(`/passport/${token}`);
 export const CERT_LABEL: Record<CertStatus, string> = { requested: 'Awaiting approval', issued: 'Issued', rejected: 'Rejected', revoked: 'Revoked' };
 
+// ── Phase 4: outcomes, skills gaps, skills map, governed reports ──
+export interface Kpi { key: string; label: string; unit: string; value: number | null; definition: string; owner: string; refresh: string; version: string; detail?: string }
+export interface Outcomes {
+  counts: { followedUp: number; reached: number; due: number; dueReached: number };
+  kpis: Kpi[]; byStatus: { status: string; n: number }[]; byChannel: { channel: string; n: number }[];
+  zones: { zone: string; reached: number; employed: number; self_employed: number }[];
+  funnel: { zone: string; enrolled: number; certified: number }[]; canManage: boolean;
+}
+export interface Graduate {
+  personId: string; name: string; code: string; state: string; phone?: string; email?: string; certificate: string; programme: string;
+  issuedAt: string; dueAt: string; due: boolean; last: { status: string; round: string; channel: string; contactedAt: string } | null; followUps: number;
+}
+export interface Demand { _id: string; trade: string; tradeCode: string; state: string; workersNeeded: number; level: 'High' | 'Medium' | 'Low'; source: string; period: string; note: string; updatedAt: string }
+export interface Gap { trade: string; state: string; workersNeeded: number; certified: number; inTraining: number; gap: number; intensity: number; level: 'High' | 'Medium' | 'Low'; priority: string; sources: string[] }
+export interface MapState {
+  state: string; center: [number, number]; zone: string; schools: number; trainees: number; skilled: number; trades: string[];
+  condition: Record<'Good' | 'Fair' | 'Poor' | 'Critical', number>; demand: number; gap: number; gapIntensity: number | null;
+}
+export interface MapSchool { _id: string; code: string; name: string; state: string; lga: string; condition: string; status: string; trades: string[]; traineeCapacity?: number; workshopCount?: number; lat: number | null; lng: number | null; approximate: boolean }
+export type ReportStatus = 'draft' | 'review' | 'approved';
+export interface ReportTable { title: string; columns: string[]; rows: (string | number | null)[][] }
+export interface ReportRun {
+  _id: string; reportKey: string; title: string; period: { from?: string; to?: string; label: string }; status: ReportStatus; definitionVersion: string;
+  generatedBy?: By; submittedBy?: By; approvedBy?: By; createdAt: string; updatedAt: string;
+}
+export interface ReportFull extends ReportRun { data: { kpis: Kpi[]; tables: ReportTable[]; notes?: string[]; generatedAt: string; definitionsVersion: string }; history: HistoryItem[] }
+export interface ReportType { key: string; title: string; description: string; latest: ReportRun | null }
+
+export const getOutcomes = (p: { from?: string; to?: string } = {}) => api<Outcomes>(`/cdr/outcomes${qs(p)}`);
+export const dueGraduates = (all = false) => api<{ graduates: Graduate[]; canManage: boolean }>(`/cdr/followups/due${all ? '?all=1' : ''}`);
+export const recordFollowUp = (body: Record<string, unknown>) => api<{ followUp: unknown }>('/cdr/followups', { method: 'POST', body });
+export const listDemand = () => api<{ demand: Demand[] }>('/cdr/demand').then(r => r.demand);
+export const addDemand = (body: Record<string, unknown>) => api<{ demand: Demand }>('/cdr/demand', { method: 'POST', body });
+export const removeDemand = (id: string) => api<{ ok: boolean }>(`/cdr/demand/${enc(id)}`, { method: 'DELETE' });
+export const getGaps = () => api<{ gaps: Gap[]; canManage: boolean }>('/cdr/gaps');
+export const getSkillsMap = (p: { trade?: string; status?: string } = {}) => api<{ schools: MapSchool[]; states: MapState[]; nationalGaps: Gap[] }>(`/cdr/map${qs(p)}`);
+export const reportCatalogue = () => api<{ reports: ReportType[]; definitions: Kpi[]; counts: Partial<Record<ReportStatus, number>>; canManage: boolean; canApprove: boolean }>('/cdr/reports/catalogue');
+export const listReports = (reportKey = '') => api<{ reports: ReportRun[] }>(`/cdr/reports${qs({ reportKey })}`).then(r => r.reports);
+export const generateReport = (body: { reportKey: string; from?: string; to?: string; label?: string }) => api<{ report: ReportFull }>('/cdr/reports', { method: 'POST', body }).then(r => r.report);
+export const getReport = (id: string) => api<{ report: ReportFull; canManage: boolean; canApprove: boolean; me: string }>(`/cdr/reports/${enc(id)}`);
+export const submitReport = (id: string) => api<{ report: ReportFull }>(`/cdr/reports/${enc(id)}/submit`, { method: 'POST' }).then(r => r.report);
+export const decideReport = (id: string, decision: 'approved' | 'returned', note: string) => api<{ report: ReportFull }>(`/cdr/reports/${enc(id)}/decide`, { method: 'POST', body: { decision, note } }).then(r => r.report);
+export const deleteReport = (id: string) => api<{ ok: boolean }>(`/cdr/reports/${enc(id)}`, { method: 'DELETE' });
+export const FOLLOWUP_LABEL: Record<string, string> = { employed: 'Employed', self_employed: 'Self-employed', further_training: 'Further training', unemployed: 'Not working', unreachable: 'Not reached' };
+export const CHANNEL_LABEL: Record<string, string> = { sms: 'SMS', call_centre: 'Call centre', employer_survey: 'Employer survey', in_person: 'In person' };
+export const fmtKpi = (k: Pick<Kpi, 'value' | 'unit'>) => (k.value === null || k.value === undefined ? '—' : k.unit === '%' ? `${k.value}%` : k.unit === '₦' ? `₦${Math.round(k.value).toLocaleString()}` : k.value.toLocaleString());
+
 // ── School portal (public, token in the continue link) ──
 export interface Application extends SchoolFields {
   code: string | null; status: SchoolStatus; documents: CdrFile[]; declaration: { name: string; at: string } | null;
@@ -252,6 +299,6 @@ export const STATUS_TONE: Record<string, 'green' | 'blue' | 'orange' | 'warn' | 
   active: 'blue', completed: 'green', withdrawn: 'gray', published: 'green', retired: 'gray',
   planning: 'gray', cancelled: 'red', scheduled: 'gray', live: 'orange', closed: 'blue',
   present: 'green', late: 'warn', absent: 'red', excused: 'gray', signed: 'green',
-  requested: 'warn', issued: 'green', revoked: 'red',
+  requested: 'warn', issued: 'green', revoked: 'red', review: 'warn', approved: 'green', returned: 'orange',
 };
 export const statusLabel = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
