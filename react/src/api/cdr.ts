@@ -38,6 +38,8 @@ export interface Summary {
   zones: { zone: string; schools: number; trainees: number }[];
   condition: Record<'Good' | 'Fair' | 'Poor' | 'Critical', number>;
   alerts: { level: 'critical' | 'warning' | 'notice'; text: string; link: string }[];
+  cohorts: { running: number; planning: number; completed: number };
+  attendanceRate: number | null; completionRate: number | null;
   canManage: boolean; canVerify: boolean;
   options: { states: string[] };
 }
@@ -100,6 +102,90 @@ export const uploadEvidence = (id: string, file: File, kind: string) => {
 };
 export const evidenceUrl = (id: string, fileId: string) => authedBlobUrl(`/cdr/people/${enc(id)}/evidence/${enc(fileId)}`);
 
+// ── Phase 2: cohorts, sessions & attendance, assessment ──
+export type CohortStatus = 'planning' | 'published' | 'completed' | 'cancelled';
+export type AttendanceStatus = 'present' | 'late' | 'absent' | 'excused';
+export interface Attendance { present: number; late: number; absent: number; excused: number; sessions: number; rate: number | null }
+export interface CohortRow {
+  _id: string; code: string; name: string; status: CohortStatus; tradeCode: string; state: string; programmeName: string; schoolName: string;
+  trainees: number; trainers: number; startDate?: string; endDate?: string; attendanceRate: number | null; sessionsHeld: number;
+}
+export interface Cohort {
+  _id: string; code: string; name: string; status: CohortStatus; programmeId: string; tradeCode: string; schoolId: string; state: string;
+  trainerIds: string[]; traineeIds: string[]; startDate?: string; endDate?: string; curriculumVersion?: number; competencies: string[]; history: HistoryItem[];
+}
+export interface SessionRow {
+  _id: string; cohortId: string; date: string; start: string; end: string; topic: string; lateAfter: number;
+  status: 'scheduled' | 'live' | 'closed'; openedAt?: string; closedAt?: string; counts: Partial<Record<AttendanceStatus, number>>;
+}
+export interface Mark { personId: string; code: string; status: AttendanceStatus; method: 'qr' | 'manual' | 'auto'; at: string; by: string; note: string; clientId: string }
+export interface Session extends Omit<SessionRow, 'counts'> { attendance: Mark[] }
+export interface PersonLite { _id: string; name: string; code: string; status?: string; kind?: string }
+export interface CohortDetail {
+  cohort: Cohort;
+  programme: { _id: string; name: string; tradeCode: string; status: string; level: string; curriculumVersion: number | null } | null;
+  school: { _id: string; name: string; code: string; status: string; state: string } | null;
+  competencies: { code: string; title: string }[];
+  trainers: PersonLite[];
+  trainees: (PersonLite & { attendance: Attendance | null; competent: number })[];
+  sessions: SessionRow[];
+  canManage: boolean; canVerify: boolean;
+}
+export interface Amendment {
+  _id: string; reason: string; proposed: { scores: number[]; outcome: string; notes: string }; status: 'pending' | 'approved' | 'rejected';
+  requestedBy: { id: string; name: string; at: string }; decidedBy?: { id: string; name: string; at: string }; decisionNote: string;
+}
+export interface Result {
+  _id: string; cohortId: string; personId: string; personCode: string; competencyCode: string;
+  criteria: { text: string; score: number | null }[]; notes: string; outcome: '' | 'competent' | 'not_yet_competent'; status: 'draft' | 'signed';
+  evidence: CdrFile[]; signedBy?: { id: string; name: string; at: string }; amendments: Amendment[]; history: HistoryItem[]; updatedAt: string;
+}
+export interface MarkIn { clientId: string; code?: string; personId?: string; status?: AttendanceStatus; method: 'qr' | 'manual'; at: string; note?: string }
+export interface MarkOut { clientId: string; code: string; ok: boolean; name?: string; status?: AttendanceStatus; error?: string; duplicate?: boolean; already?: boolean }
+
+export const listCohorts = (p: { status?: string; schoolId?: string; personId?: string } = {}) =>
+  api<{ cohorts: CohortRow[]; pendingAmendments: number; canManage: boolean; canVerify: boolean }>(`/cdr/cohorts${qs(p)}`);
+export const getCohort = (id: string) => api<CohortDetail>(`/cdr/cohorts/${enc(id)}`);
+export const createCohort = (body: Record<string, unknown>) => api<{ cohort: Cohort }>('/cdr/cohorts', { method: 'POST', body });
+export const updateCohort = (id: string, body: Record<string, unknown>) => api<{ cohort: Cohort }>(`/cdr/cohorts/${enc(id)}`, { method: 'PATCH', body });
+export const setCohortStatus = (id: string, status: CohortStatus, note = '') => api<{ cohort: Cohort }>(`/cdr/cohorts/${enc(id)}/status`, { method: 'POST', body: { status, note } });
+export const addSessions = (id: string, body: { date: string; start: string; end: string; topic: string; lateAfter: number; weeks: number }) =>
+  api<{ sessions: Session[] }>(`/cdr/cohorts/${enc(id)}/sessions`, { method: 'POST', body });
+export const removeSession = (id: string) => api<{ ok: boolean }>(`/cdr/sessions/${enc(id)}`, { method: 'DELETE' });
+export const getSession = (id: string) =>
+  api<{ session: Session; cohort: { _id: string; code: string; name: string; status: CohortStatus; tradeCode: string } | null; roster: PersonLite[]; canManage: boolean }>(`/cdr/sessions/${enc(id)}`);
+export const startSession = (id: string) => api<{ session: Session }>(`/cdr/sessions/${enc(id)}/start`, { method: 'POST' });
+export const closeSession = (id: string) => api<{ session: Session; markedAbsent: number }>(`/cdr/sessions/${enc(id)}/close`, { method: 'POST' });
+export const sendMarks = (id: string, marks: MarkIn[]) =>
+  api<{ results: MarkOut[]; attendance: Mark[]; status: Session['status'] }>(`/cdr/sessions/${enc(id)}/marks`, { method: 'POST', body: { marks } as unknown as Record<string, unknown> });
+
+export const getAssessment = (cohortId: string) => api<{
+  cohort: { _id: string; code: string; name: string; status: CohortStatus; tradeCode: string };
+  competencies: Competency[]; trainees: PersonLite[]; results: Result[]; canManage: boolean; canVerify: boolean; me: string;
+}>(`/cdr/cohorts/${enc(cohortId)}/assessment`);
+export const openResult = (cohortId: string, personId: string, competencyCode: string) =>
+  api<{ result: Result }>('/cdr/results', { method: 'POST', body: { cohortId, personId, competencyCode } }).then(r => r.result);
+export const saveResult = (id: string, body: { scores?: (number | null)[]; outcome?: string; notes?: string }) =>
+  api<{ result: Result }>(`/cdr/results/${enc(id)}`, { method: 'PATCH', body }).then(r => r.result);
+export const signResult = (id: string) => api<{ result: Result }>(`/cdr/results/${enc(id)}/sign`, { method: 'POST' }).then(r => r.result);
+export const uploadResultEvidence = (id: string, file: File) => {
+  const fd = new FormData(); fd.append('file', file);
+  return api<{ result: Result }>(`/cdr/results/${enc(id)}/evidence`, { method: 'POST', body: fd }).then(r => r.result);
+};
+export const removeResultEvidence = (id: string, fileId: string) => api<{ result: Result }>(`/cdr/results/${enc(id)}/evidence/${enc(fileId)}`, { method: 'DELETE' }).then(r => r.result);
+export const resultEvidenceUrl = (id: string, fileId: string) => authedBlobUrl(`/cdr/results/${enc(id)}/evidence/${enc(fileId)}`);
+export const requestAmendment = (id: string, body: { reason: string; scores: number[]; outcome: string; notes: string }) =>
+  api<{ result: Result }>(`/cdr/results/${enc(id)}/amendments`, { method: 'POST', body }).then(r => r.result);
+export const decideAmendment = (id: string, aid: string, decision: 'approved' | 'rejected', note: string) =>
+  api<{ result: Result }>(`/cdr/results/${enc(id)}/amendments/${enc(aid)}/decide`, { method: 'POST', body: { decision, note } }).then(r => r.result);
+export interface AmendmentRow {
+  resultId: string; amendment: Amendment; competencyCode: string; cohort?: { _id: string; code: string; name: string }; trainee?: PersonLite;
+  current: { scores: (number | null)[]; outcome: string; criteria: string[] };
+}
+export const listAmendments = (status = 'pending') => api<{ amendments: AmendmentRow[]; canVerify: boolean; me: string }>(`/cdr/amendments${qs({ status })}`);
+export const personProgress = (id: string) => api<{ cohorts: CohortRow[]; attendance?: Attendance | null; competencies?: { competent: number; total: number }; results?: Pick<Result, '_id' | 'competencyCode' | 'outcome' | 'status' | 'cohortId'>[] }>(`/cdr/people/${enc(id)}/progress`);
+export const OUTCOME_LABEL: Record<string, string> = { competent: 'Competent', not_yet_competent: 'Not yet competent', '': 'No outcome yet' };
+
 // ── School portal (public, token in the continue link) ──
 export interface Application extends SchoolFields {
   code: string | null; status: SchoolStatus; documents: CdrFile[]; declaration: { name: string; at: string } | null;
@@ -122,5 +208,7 @@ export const submitApplication = (token: string, declarationName: string) =>
 export const STATUS_TONE: Record<string, 'green' | 'blue' | 'orange' | 'warn' | 'red' | 'gray'> = {
   draft: 'gray', pending: 'warn', verified: 'green', rejected: 'red', suspended: 'orange',
   active: 'blue', completed: 'green', withdrawn: 'gray', published: 'green', retired: 'gray',
+  planning: 'gray', cancelled: 'red', scheduled: 'gray', live: 'orange', closed: 'blue',
+  present: 'green', late: 'warn', absent: 'red', excused: 'gray', signed: 'green',
 };
 export const statusLabel = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);

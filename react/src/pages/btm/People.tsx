@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import * as cdr from '../../api/cdr';
 import { errorMessage } from '../../api/client';
 import Modal from '../../components/Modal';
@@ -23,7 +23,7 @@ export default function People() {
   const [rows, setRows] = useState<Person[] | null>(null);
   const [schools, setSchools] = useState<SchoolRow[]>([]);
   const [meta, setMeta] = useState({ states: [] as string[], canManage: false, canVerify: false });
-  const [modal, setModal] = useState<'new' | string | null>(null);
+  const [modal, setModal] = useState<'new' | string | null>(() => params.get('open'));
   const [version, setVersion] = useState(0);
 
   useEffect(() => {
@@ -76,7 +76,7 @@ export default function People() {
         )}
       </div>
       {modal && <PersonModal id={modal === 'new' ? null : modal} kind={kind} states={meta.states} schools={schools} canManage={meta.canManage} canVerify={meta.canVerify}
-        onClose={() => setModal(null)} onSaved={() => setVersion(v => v + 1)} />}
+        onClose={() => { setModal(null); if (params.get('open')) { const p = new URLSearchParams(params); p.delete('open'); setParams(p, { replace: true }); } }} onSaved={() => setVersion(v => v + 1)} />}
     </>
   );
 }
@@ -91,6 +91,7 @@ function PersonModal({ id, kind, states, schools, canManage, canVerify, onClose,
   const [consent, setConsent] = useState(false);
   const [busy, setBusy] = useState(false);
   const [verifyNote, setVerifyNote] = useState('');
+  const [progress, setProgress] = useState<Awaited<ReturnType<typeof cdr.personProgress>> | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
   const k = person?.kind || kind;
   const day = (d?: string) => (d ? d.slice(0, 10) : '');
@@ -101,7 +102,10 @@ function PersonModal({ id, kind, states, schools, canManage, canVerify, onClose,
       trades: p.trades, licenceNumber: p.licenceNumber || '', licenceExpiry: day(p.licenceExpiry), enrolledAt: day(p.enrolledAt), status: p.status });
   }, []);
   useEffect(() => {
-    if (id) cdr.getPerson(id).then(r => fill(r.person)).catch(err => toast(errorMessage(err), 'error'));
+    if (id) {
+      cdr.getPerson(id).then(r => fill(r.person)).catch(err => toast(errorMessage(err), 'error'));
+      cdr.personProgress(id).then(setProgress).catch(() => {});
+    }
     cdr.listProgrammes().then(r => setTrades(r.programmes.filter(p => p.status !== 'retired').map(p => ({ code: p.tradeCode, name: p.name })))).catch(() => {});
   }, [id, fill, toast]);
   const set = (key: keyof typeof f) => (e: { target: { value: string } }) => setF(p => ({ ...p, [key]: e.target.value }));
@@ -162,6 +166,19 @@ function PersonModal({ id, kind, states, schools, canManage, canVerify, onClose,
         <label className="check-label portal-agree" style={{ marginTop: 12 }}><input type="checkbox" checked={consent} onChange={e => setConsent(e.target.checked)} />
           <span>The trainee has been told what personal data FPAM holds and why (privacy notice), and has agreed to it being recorded in the registry (Nigeria Data Protection Act 2023).</span></label>
       )}
+      {person && progress && (progress.cohorts.length > 0 || k === 'trainee') && <>
+        <h3 className="section-h">Training</h3>
+        {k === 'trainee' && <div className="person-progress">
+          <div><span>Attendance</span><b>{progress.attendance?.rate == null ? '—' : `${progress.attendance.rate}%`}</b>
+            {progress.attendance && <small>{progress.attendance.present + progress.attendance.late} of {progress.attendance.present + progress.attendance.late + progress.attendance.absent} sessions</small>}</div>
+          <div><span>Competencies</span><b>{progress.competencies?.competent ?? 0} of {progress.competencies?.total ?? 0}</b><small>signed competent</small></div>
+          <div><span>Cohorts</span><b>{progress.cohorts.length}</b></div>
+        </div>}
+        <ul className="cdr-simple-list">{progress.cohorts.map(c => (
+          <li key={c._id}><Link to={`/btm/assessment/cohorts/${c._id}`}>{c.name}</Link> <span className="mono cell-sub">{c.code}</span> <Tag tone={cdr.STATUS_TONE[c.status] || 'gray'}>{c.status === 'published' ? 'Running' : cdr.statusLabel(c.status)}</Tag>
+            <span className="cell-sub"> {c.programmeName} · {c.schoolName}</span></li>
+        ))}{!progress.cohorts.length && <li className="cell-sub">Not in any cohort yet.</li>}</ul>
+      </>}
       {person && canManage && <>
         <h3 className="section-h">{k === 'trainer' ? 'Licence and evidence' : 'Documents'}</h3>
         <ul className="sf-docs">{(person.evidence || []).map(d => (

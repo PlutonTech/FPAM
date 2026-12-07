@@ -20,8 +20,10 @@ export default function RegistryDashboard() {
     ['Active trainees', s.trainees.active, 'blue', '/btm/people?kind=trainee'],
     ['Verified trainers', s.trainers.verified, 'green', '/btm/people?kind=trainer&status=verified'],
     ['Published programmes', s.programmes.published, 'navy', '/btm/programmes'],
+    ['Running cohorts', s.cohorts.running, 'blue', '/btm/assessment?status=published'],
     ['Awaiting verification', awaiting, awaiting ? 'orange' : 'green', '/btm/schools?status=pending'],
   ];
+  const pct = (v: number | null) => (v === null ? '—' : `${v}%`);
   const cond = Object.entries(s.condition).map(([label, value]) => ({ label, value, color: { Good: 'var(--success)', Fair: '#d9a400', Poor: '#e07b39', Critical: 'var(--danger)' }[label] }));
   const empty = !s.schools.verified && !s.schools.pending && !s.programmes.published && !s.trainees.active;
 
@@ -33,10 +35,14 @@ export default function RegistryDashboard() {
           {' '}or share the <a href="/app/school-portal" target="_blank" rel="noreferrer">school registration portal</a> with training schools.
         </div></div>
       )}
-      <div className="kpi-row">
+      <div className="kpi-row cdr-kpis">
         {kpis.map(([l, v, t, to]) => (
           <Link key={l} to={to} className={`card kpi kpi-${t}`} style={{ textDecoration: 'none' }}><div className="kpi-label">{l}</div><div className="kpi-value">{v.toLocaleString()}</div></Link>
         ))}
+        <Link to="/btm/assessment?low=1" className={`card kpi kpi-${s.attendanceRate !== null && s.attendanceRate < 80 ? 'orange' : 'green'}`} style={{ textDecoration: 'none' }} title="Present or late ÷ expected, closed sessions of running cohorts in the last 30 days">
+          <div className="kpi-label">Attendance (30 days)</div><div className="kpi-value">{pct(s.attendanceRate)}</div></Link>
+        <Link to="/btm/assessment?status=completed" className="card kpi kpi-navy" style={{ textDecoration: 'none' }} title="Trainees competent in every competency ÷ trainees enrolled, completed cohorts">
+          <div className="kpi-label">Completion rate</div><div className="kpi-value">{pct(s.completionRate)}</div></Link>
       </div>
       <div className="btm-two">
         <ChartCard title="By geopolitical zone" sub="Verified schools and active trainees"
@@ -57,7 +63,7 @@ export default function RegistryDashboard() {
             <div className="cell-sub" style={{ margin: '8px 0 6px' }}>Facility condition (verified schools)</div>
             <BarList items={cond} />
           </div>
-          <div className="cell-sub" style={{ padding: '0 16px 14px' }}>Completion rates appear once cohorts and assessments start (Phase 2).</div>
+          <div className="cell-sub" style={{ padding: '0 16px 14px' }}>Completion rate = trainees competent in every competency of a completed cohort ÷ trainees enrolled in completed cohorts.</div>
         </div>
       </div>
     </>

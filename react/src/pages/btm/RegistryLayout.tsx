@@ -2,15 +2,16 @@ import { Suspense } from 'react';
 import { NavLink, Outlet } from 'react-router-dom';
 
 // Building Training & Maintenance division workspace: the Capacity
-// Development Registry, with the spec's section navigation. Phase 1 builds
-// Dashboard, Schools, Programmes and People; Assets holds the division's
-// maintenance work; Assessment, Certificates and Reports follow in later phases.
+// Development Registry, with the spec's section navigation. Phase 1 built
+// Dashboard, Schools, Programmes and People; phase 2 Assessment (cohorts,
+// attendance, results); Assets holds the division's maintenance work;
+// Certificates and Reports follow in later phases.
 const SECTIONS: [string, string, string, boolean?][] = [
   ['', 'Dashboard', 'fa-gauge'],
   ['schools', 'Schools', 'fa-school'],
   ['programmes', 'Programmes', 'fa-book-open'],
   ['people', 'People', 'fa-users'],
-  ['assessment', 'Assessment', 'fa-clipboard-check', true],
+  ['assessment', 'Assessment', 'fa-clipboard-check'],
   ['certificates', 'Certificates', 'fa-certificate', true],
   ['assets', 'Assets', 'fa-building'],
   ['reports', 'Reports', 'fa-chart-column', true],
@@ -21,7 +22,7 @@ export default function RegistryLayout() {
     <div className="page">
       <header className="page-header" style={{ marginBottom: 10 }}>
         <div><h1 className="page-title">Building Training &amp; Maintenance</h1>
-          <div className="page-sub">Capacity Development Registry: training schools, programmes, trainers and trainees, and the division's maintenance work</div></div>
+          <div className="page-sub">Capacity Development Registry: training schools, programmes, trainers and trainees, cohorts and assessment, and the division's maintenance work</div></div>
       </header>
       <nav className="cdr-nav card" aria-label="Registry sections">
         {SECTIONS.map(([to, label, icon, later]) => (
@@ -36,7 +37,6 @@ export default function RegistryLayout() {
 }
 
 const LATER: Record<string, [string, string, string[]]> = {
-  assessment: ['Assessment', 'Phase 2', ['Cohorts, sessions and QR attendance (works offline)', 'Scoring each competency criterion with evidence', 'Assessor sign-off; results locked after sign-off, amendments need a reason and supervisor approval']],
   certificates: ['Certificates', 'Phase 3', ['Eligibility check → approval by the division head → generated certificate with QR code', 'Public verification page (valid or revoked)', "Trainee skills passport link that staff can revoke"]],
   reports: ['Reports', 'Phase 4', ['Report centre with fixed KPI definitions', 'Draft → review → approved trail', 'PDF, Excel and CSV exports; graduate outcomes and skills gaps; national skills map layers']],
 };

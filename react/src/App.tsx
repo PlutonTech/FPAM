@@ -41,6 +41,11 @@ const SchoolsList = lazy(() => import('./pages/btm/Schools').then(m => ({ defaul
 const SchoolDetail = lazy(() => import('./pages/btm/Schools').then(m => ({ default: m.SchoolDetail })));
 const Programmes = lazy(() => import('./pages/btm/Programmes'));
 const People = lazy(() => import('./pages/btm/People'));
+const Assessment = lazy(() => import('./pages/btm/Assessment'));
+const CohortDetail = lazy(() => import('./pages/btm/CohortDetail'));
+const CohortCards = lazy(() => import('./pages/btm/CohortCards'));
+const LiveSession = lazy(() => import('./pages/btm/LiveSession'));
+const AssessCohort = lazy(() => import('./pages/btm/AssessCohort'));
 const ComingSoon = lazy(() => import('./pages/btm/RegistryLayout').then(m => ({ default: m.ComingSoon })));
 const SchoolPortalPage = lazy(() => import('./pages/SchoolPortalPage'));
 const PdfToolsPage = lazy(() => import('./pages/PdfToolsPage'));
@@ -117,7 +122,11 @@ export default function App() {
                 <Route path="schools/:id" element={<SchoolDetail />} />
                 <Route path="programmes" element={<Programmes />} />
                 <Route path="people" element={<People />} />
-                <Route path="assessment" element={<ComingSoon section="assessment" />} />
+                <Route path="assessment" element={<Assessment />} />
+                <Route path="assessment/cohorts/:id" element={<CohortDetail />} />
+                <Route path="assessment/cohorts/:id/assess" element={<AssessCohort />} />
+                <Route path="assessment/cohorts/:id/cards" element={<CohortCards />} />
+                <Route path="assessment/sessions/:id" element={<LiveSession />} />
                 <Route path="certificates" element={<ComingSoon section="certificates" />} />
                 <Route path="assets" element={<BtmPage />} />
                 <Route path="reports" element={<ComingSoon section="reports" />} />
