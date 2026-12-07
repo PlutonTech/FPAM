@@ -46,6 +46,9 @@ const CohortDetail = lazy(() => import('./pages/btm/CohortDetail'));
 const CohortCards = lazy(() => import('./pages/btm/CohortCards'));
 const LiveSession = lazy(() => import('./pages/btm/LiveSession'));
 const AssessCohort = lazy(() => import('./pages/btm/AssessCohort'));
+const Certificates = lazy(() => import('./pages/btm/Certificates'));
+const VerifyPage = lazy(() => import('./pages/VerifyPage').then(m => ({ default: m.VerifyPage })));
+const PassportPage = lazy(() => import('./pages/VerifyPage').then(m => ({ default: m.PassportPage })));
 const ComingSoon = lazy(() => import('./pages/btm/RegistryLayout').then(m => ({ default: m.ComingSoon })));
 const SchoolPortalPage = lazy(() => import('./pages/SchoolPortalPage'));
 const PdfToolsPage = lazy(() => import('./pages/PdfToolsPage'));
@@ -90,6 +93,9 @@ export default function App() {
             <Route path="/a/:id" element={<Suspense fallback={pageLoading}><ScanPage /></Suspense>} />
             {/* Training schools apply to the BTM registry; the token in the link is their key. */}
             <Route path="/school-portal" element={<Suspense fallback={pageLoading}><SchoolPortalPage /></Suspense>} />
+            <Route path="/verify" element={<Suspense fallback={pageLoading}><VerifyPage /></Suspense>} />
+            <Route path="/verify/:ref" element={<Suspense fallback={pageLoading}><VerifyPage /></Suspense>} />
+            <Route path="/passport/:token" element={<Suspense fallback={pageLoading}><PassportPage /></Suspense>} />
             <Route path="/school-portal/:token" element={<Suspense fallback={pageLoading}><SchoolPortalPage /></Suspense>} />
             {/* Revenue Management System prototype (absent when VITE_RMS=off) */}
             {rmsPublicRoutes(pageLoading)}
@@ -127,7 +133,7 @@ export default function App() {
                 <Route path="assessment/cohorts/:id/assess" element={<AssessCohort />} />
                 <Route path="assessment/cohorts/:id/cards" element={<CohortCards />} />
                 <Route path="assessment/sessions/:id" element={<LiveSession />} />
-                <Route path="certificates" element={<ComingSoon section="certificates" />} />
+                <Route path="certificates" element={<Certificates />} />
                 <Route path="assets" element={<BtmPage />} />
                 <Route path="reports" element={<ComingSoon section="reports" />} />
               </Route>

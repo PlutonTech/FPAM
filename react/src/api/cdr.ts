@@ -39,6 +39,7 @@ export interface Summary {
   condition: Record<'Good' | 'Fair' | 'Poor' | 'Critical', number>;
   alerts: { level: 'critical' | 'warning' | 'notice'; text: string; link: string }[];
   cohorts: { running: number; planning: number; completed: number };
+  certificates: { issued: number; requested: number; revoked: number };
   attendanceRate: number | null; completionRate: number | null;
   canManage: boolean; canVerify: boolean;
   options: { states: string[] };
@@ -186,6 +187,47 @@ export const listAmendments = (status = 'pending') => api<{ amendments: Amendmen
 export const personProgress = (id: string) => api<{ cohorts: CohortRow[]; attendance?: Attendance | null; competencies?: { competent: number; total: number }; results?: Pick<Result, '_id' | 'competencyCode' | 'outcome' | 'status' | 'cohortId'>[] }>(`/cdr/people/${enc(id)}/progress`);
 export const OUTCOME_LABEL: Record<string, string> = { competent: 'Competent', not_yet_competent: 'Not yet competent', '': 'No outcome yet' };
 
+// ── Phase 3: certificates & skills passport ──
+export type CertStatus = 'requested' | 'issued' | 'rejected' | 'revoked';
+type By = { id: string; name: string; at: string };
+export interface CertificateRow {
+  _id: string; number: string | null; status: CertStatus; holderName: string; personCode: string; programmeName: string; tradeCode: string;
+  schoolName: string; cohortCode: string; cohortId: string; personId: string; requestedBy?: By; decidedBy?: By; issuedAt?: string; createdAt: string;
+}
+export interface Certificate extends CertificateRow {
+  trade: string; level: string; curriculumVersion?: number; competencies: { code: string; title: string }[]; attendanceRate?: number | null;
+  decisionNote: string; revokedBy?: By; revokeReason: string; history: HistoryItem[]; verifyRef: string | null;
+}
+export interface Eligibility { personId: string; name: string; code: string; eligible: boolean; reasons: string[]; attendanceRate: number | null; certificate: { _id: string; status: CertStatus; number?: string } | null }
+export interface PassportStatus { active: boolean; createdAt: string | null; createdBy: string; detail: boolean; detailConsent: { at: string; by: string } | null; revokedAt: string | null; revokedBy: string }
+export interface PublicCertificate { number: string; verifyRef: string; holderName: string; programmeName: string; trade: string; level: string; schoolName: string; issuedAt: string; status: 'valid' | 'revoked'; revokedAt?: string; competencies?: number }
+export interface PublicPassport {
+  name: string; code: string; asOf: string; certificates: PublicCertificate[]; competenciesVerified: number; detail: boolean;
+  competencies?: { code: string; title: string }[]; training?: { programme: string; school: string; state: string; year: number | null; status: string }[];
+}
+
+export const cohortEligibility = (id: string) => api<{ trainees: Eligibility[]; minAttendance: number; canManage: boolean; canVerify: boolean }>(`/cdr/cohorts/${enc(id)}/eligibility`);
+export const requestCertificates = (cohortId: string, personIds: string[]) =>
+  api<{ created: number; skipped: { personId: string; name: string; reasons: string[] }[] }>('/cdr/certificates', { method: 'POST', body: { cohortId, personIds } });
+export const listCertificates = (p: { status?: string; cohortId?: string; personId?: string; q?: string } = {}) =>
+  api<{ certificates: CertificateRow[]; counts: Partial<Record<CertStatus, number>>; canManage: boolean; canVerify: boolean; me: string }>(`/cdr/certificates${qs(p)}`);
+export const getCertificate = (id: string) => api<{ certificate: Certificate; canManage: boolean; canVerify: boolean; me: string }>(`/cdr/certificates/${enc(id)}`);
+export const decideCertificate = (id: string, decision: 'approved' | 'rejected', note: string) =>
+  api<{ certificate: Certificate }>(`/cdr/certificates/${enc(id)}/decide`, { method: 'POST', body: { decision, note } }).then(r => r.certificate);
+export const revokeCertificate = (id: string, reason: string) =>
+  api<{ certificate: Certificate }>(`/cdr/certificates/${enc(id)}/revoke`, { method: 'POST', body: { reason } }).then(r => r.certificate);
+export const passportStatus = (id: string) => api<{ passport: PassportStatus }>(`/cdr/people/${enc(id)}/passport`).then(r => r.passport);
+export const createPassportLink = (id: string) => api<{ token: string; passport: PassportStatus }>(`/cdr/people/${enc(id)}/passport`, { method: 'POST' });
+export const revokePassportLink = (id: string) => api<{ passport: PassportStatus }>(`/cdr/people/${enc(id)}/passport/revoke`, { method: 'POST' }).then(r => r.passport);
+export const setPassportDetail = (id: string, detail: boolean) => api<{ passport: PassportStatus }>(`/cdr/people/${enc(id)}/passport`, { method: 'PATCH', body: { detail } }).then(r => r.passport);
+export const verifyCertificate = (ref: string) => api<{ certificate: PublicCertificate }>(`/public/verify/certificate/${enc(ref)}`).then(r => r.certificate);
+export const getPassport = (token: string) => api<{ passport: PublicPassport }>(`/public/verify/passport/${enc(token)}`).then(r => r.passport);
+// Public links (work in the embedded build under /app/ and in local dev).
+export const publicUrl = (path: string) => `${location.origin}${import.meta.env.BASE_URL.replace(/\/$/, '')}${path}`;
+export const verifyUrl = (ref: string) => publicUrl(`/verify/${ref}`);
+export const passportUrl = (token: string) => publicUrl(`/passport/${token}`);
+export const CERT_LABEL: Record<CertStatus, string> = { requested: 'Awaiting approval', issued: 'Issued', rejected: 'Rejected', revoked: 'Revoked' };
+
 // ── School portal (public, token in the continue link) ──
 export interface Application extends SchoolFields {
   code: string | null; status: SchoolStatus; documents: CdrFile[]; declaration: { name: string; at: string } | null;
@@ -210,5 +252,6 @@ export const STATUS_TONE: Record<string, 'green' | 'blue' | 'orange' | 'warn' | 
   active: 'blue', completed: 'green', withdrawn: 'gray', published: 'green', retired: 'gray',
   planning: 'gray', cancelled: 'red', scheduled: 'gray', live: 'orange', closed: 'blue',
   present: 'green', late: 'warn', absent: 'red', excused: 'gray', signed: 'green',
+  requested: 'warn', issued: 'green', revoked: 'red',
 };
 export const statusLabel = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);

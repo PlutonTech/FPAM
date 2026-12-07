@@ -19,7 +19,7 @@ export default function RegistryDashboard() {
     ['Verified schools', s.schools.verified, 'navy', '/btm/schools?status=verified'],
     ['Active trainees', s.trainees.active, 'blue', '/btm/people?kind=trainee'],
     ['Verified trainers', s.trainers.verified, 'green', '/btm/people?kind=trainer&status=verified'],
-    ['Published programmes', s.programmes.published, 'navy', '/btm/programmes'],
+    ['Certificates issued', s.certificates.issued, 'navy', '/btm/certificates?status=issued'],
     ['Running cohorts', s.cohorts.running, 'blue', '/btm/assessment?status=published'],
     ['Awaiting verification', awaiting, awaiting ? 'orange' : 'green', '/btm/schools?status=pending'],
   ];

@@ -179,6 +179,7 @@ function PersonModal({ id, kind, states, schools, canManage, canVerify, onClose,
             <span className="cell-sub"> {c.programmeName} · {c.schoolName}</span></li>
         ))}{!progress.cohorts.length && <li className="cell-sub">Not in any cohort yet.</li>}</ul>
       </>}
+      {person && k === 'trainee' && canManage && <PassportPanel personId={person._id} consent={!!person.consent?.given} />}
       {person && canManage && <>
         <h3 className="section-h">{k === 'trainer' ? 'Licence and evidence' : 'Documents'}</h3>
         <ul className="sf-docs">{(person.evidence || []).map(d => (
@@ -204,5 +205,56 @@ function PersonModal({ id, kind, states, schools, canManage, canVerify, onClose,
         ))}</ul>
       </>}
     </Modal>
+  );
+}
+
+// Skills passport share link: a public summary employers can open. The link is
+// shown once when created (only a fingerprint is stored); making a new one or
+// withdrawing it stops the old link working.
+function PassportPanel({ personId, consent }: { personId: string; consent: boolean }) {
+  const toast = useToast();
+  const [st, setSt] = useState<cdr.PassportStatus | null>(null);
+  const [link, setLink] = useState('');
+  const [qr, setQr] = useState('');
+  const [busy, setBusy] = useState(false);
+  useEffect(() => { cdr.passportStatus(personId).then(setSt).catch(() => {}); }, [personId]);
+  useEffect(() => {
+    if (!link) { setQr(''); return; }
+    import('qrcode').then(({ default: Q }) => Q.toDataURL(link, { margin: 1, width: 220 })).then(setQr).catch(() => {});
+  }, [link]);
+  const run = async (fn: () => Promise<void>) => { setBusy(true); try { await fn(); } catch (err) { toast(errorMessage(err), 'error'); } finally { setBusy(false); } };
+  const create = () => {
+    if (st?.active && !confirm('Make a new link? The current link will stop working.')) return;
+    run(async () => { const r = await cdr.createPassportLink(personId); setSt(r.passport); setLink(cdr.passportUrl(r.token)); toast('Passport link created'); });
+  };
+  const revoke = () => { if (confirm('Withdraw the passport link? Anyone holding it will no longer see the passport.')) run(async () => { setSt(await cdr.revokePassportLink(personId)); setLink(''); toast('Link withdrawn'); }); };
+  const detail = (on: boolean) => run(async () => { setSt(await cdr.setPassportDetail(personId, on)); });
+  const copy = async () => { try { await navigator.clipboard.writeText(link); toast('Link copied'); } catch { toast('Copy failed: select the link and copy it', 'error'); } };
+  if (!st) return null;
+  return (
+    <>
+      <h3 className="section-h">Digital skills passport</h3>
+      <div className="passport-panel">
+        <div className="cell-sub">{st.active ? <>Link active since {formatDate(st.createdAt)}{st.createdBy ? ` (made by ${st.createdBy})` : ''}.</>
+          : st.revokedAt ? <>Link withdrawn {formatDate(st.revokedAt)} by {st.revokedBy}.</> : 'No passport link yet.'}{' '}
+          The passport shows the trainee's name, certificates and the number of verified competencies.</div>
+        <label className="check-label portal-agree" style={{ margin: '8px 0' }}>
+          <input type="checkbox" checked={st.detail} disabled={busy} onChange={e => detail(e.target.checked)} />
+          <span>The trainee agrees to also show their competency list and training history (schools and years) on the passport.{st.detailConsent ? <span className="cell-sub"> Recorded {formatDate(st.detailConsent.at)} by {st.detailConsent.by}.</span> : null}</span>
+        </label>
+        {link && <div className="portal-link">
+          <div style={{ display: 'flex', gap: 12, alignItems: 'center', flexWrap: 'wrap' }}>
+            {qr && <img src={qr} alt="QR code for the passport link" width={110} height={110} />}
+            <div style={{ flex: '1 1 220px', minWidth: 0 }}><strong>Copy this link now.</strong> For privacy it is not stored and cannot be shown again; make a new link if it is lost.
+              <div className="mono" style={{ wordBreak: 'break-all', margin: '6px 0', fontSize: 12 }}>{link}</div>
+              <button className="btn btn-ghost btn-sm" onClick={copy}><i className="fa-solid fa-copy" /> Copy</button></div>
+          </div>
+        </div>}
+        <div className="row" style={{ gap: 8, flexWrap: 'wrap' }}>
+          <button className="btn btn-ghost btn-sm" disabled={busy || !consent} onClick={create}><i className="fa-solid fa-link" /> {st.active ? 'Make a new link' : 'Create passport link'}</button>
+          {st.active && <button className="btn btn-ghost btn-sm" disabled={busy} onClick={revoke}>Withdraw link</button>}
+        </div>
+      </div>
+    </>
   );
 }

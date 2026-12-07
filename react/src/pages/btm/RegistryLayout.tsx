@@ -4,15 +4,15 @@ import { NavLink, Outlet } from 'react-router-dom';
 // Building Training & Maintenance division workspace: the Capacity
 // Development Registry, with the spec's section navigation. Phase 1 built
 // Dashboard, Schools, Programmes and People; phase 2 Assessment (cohorts,
-// attendance, results); Assets holds the division's maintenance work;
-// Certificates and Reports follow in later phases.
+// attendance, results); phase 3 Certificates (with public verification and
+// skills passports); Assets holds the division's maintenance work; Reports follow.
 const SECTIONS: [string, string, string, boolean?][] = [
   ['', 'Dashboard', 'fa-gauge'],
   ['schools', 'Schools', 'fa-school'],
   ['programmes', 'Programmes', 'fa-book-open'],
   ['people', 'People', 'fa-users'],
   ['assessment', 'Assessment', 'fa-clipboard-check'],
-  ['certificates', 'Certificates', 'fa-certificate', true],
+  ['certificates', 'Certificates', 'fa-certificate'],
   ['assets', 'Assets', 'fa-building'],
   ['reports', 'Reports', 'fa-chart-column', true],
 ];
@@ -37,7 +37,6 @@ export default function RegistryLayout() {
 }
 
 const LATER: Record<string, [string, string, string[]]> = {
-  certificates: ['Certificates', 'Phase 3', ['Eligibility check → approval by the division head → generated certificate with QR code', 'Public verification page (valid or revoked)', "Trainee skills passport link that staff can revoke"]],
   reports: ['Reports', 'Phase 4', ['Report centre with fixed KPI definitions', 'Draft → review → approved trail', 'PDF, Excel and CSV exports; graduate outcomes and skills gaps; national skills map layers']],
 };
 

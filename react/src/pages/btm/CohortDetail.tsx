@@ -7,7 +7,8 @@ import { Tag } from '../../components/Tags';
 import { useToast } from '../../components/Toast';
 import { formatDate } from '../../lib/assets';
 import { Rate } from './Assessment';
-import type { CohortDetail as Detail, Person } from '../../api/cdr';
+import { CertificateModal } from './Certificates';
+import type { CohortDetail as Detail, Eligibility, Person } from '../../api/cdr';
 
 // One cohort: the spec's setup flow (create → trainer → trainees → sessions →
 // publish), then sessions with attendance and the way into assessment.
@@ -127,6 +128,8 @@ export default function CohortDetail() {
         )}
       </div>
 
+      {!planning && c.status !== 'cancelled' && d.trainees.length > 0 && <Certification cohortId={c._id} />}
+
       {c.history?.length > 0 && <div className="card" style={{ marginTop: 12, padding: '4px 16px 12px' }}>
         <h3 className="section-h">History</h3>
         <ul className="report-history">{[...c.history].reverse().map((h, i) => (
@@ -218,5 +221,48 @@ function CancelModal({ onClose, onConfirm }: { onClose: () => void; onConfirm: (
       <textarea id="cc-note" className="form-control" rows={3} value={note} onChange={e => setNote(e.target.value)} />
       <div className="cell-sub" style={{ marginTop: 6 }}>A cancelled cohort is kept on record but can no longer change.</div>
     </Modal>
+  );
+}
+
+// Certification: who is eligible, why not, and requesting certificates.
+function Certification({ cohortId }: { cohortId: string }) {
+  const toast = useToast();
+  const [d, setD] = useState<{ trainees: Eligibility[]; minAttendance: number; canManage: boolean } | null>(null);
+  const [sel, setSel] = useState<Set<string>>(new Set());
+  const [busy, setBusy] = useState(false);
+  const [open, setOpen] = useState<string | null>(null);
+  const load = useCallback(() => cdr.cohortEligibility(cohortId).then(r => { setD(r); setSel(new Set(r.trainees.filter(t => t.eligible).map(t => t.personId))); }).catch(err => toast(errorMessage(err), 'error')), [cohortId, toast]);
+  useEffect(() => { load(); }, [load]);
+  if (!d) return null;
+  const eligible = d.trainees.filter(t => t.eligible);
+  const request = async () => {
+    setBusy(true);
+    try {
+      const r = await cdr.requestCertificates(cohortId, [...sel]);
+      toast(`${r.created} certificate${r.created === 1 ? '' : 's'} sent for approval${r.skipped.length ? `; ${r.skipped.length} skipped` : ''}`);
+      load();
+    } catch (err) { toast(errorMessage(err), 'error'); } finally { setBusy(false); }
+  };
+  return (
+    <div className="card table-wrap" style={{ marginTop: 12 }}>
+      <div className="card-header"><div className="card-title"><i className="fa-solid fa-certificate" /> Certification</div>
+        {d.canManage && eligible.length > 0 && <button className="btn btn-primary btn-sm" disabled={busy || !sel.size} onClick={request}><i className="fa-solid fa-paper-plane" /> Request certificates ({sel.size})</button>}</div>
+      <div className="cell-sub" style={{ padding: '0 16px 8px' }}>Eligible when signed off Competent in every competency, with no amendment waiting, and attendance of at least {d.minAttendance}% of the cohort's closed sessions.</div>
+      <table className="data-table">
+        <thead><tr><th style={{ width: 30 }} /><th>Trainee</th><th>Attendance</th><th>Certificate</th></tr></thead>
+        <tbody>{d.trainees.map(t => (
+          <tr key={t.personId}>
+            <td>{t.eligible && d.canManage && <input type="checkbox" aria-label={`Select ${t.name}`} checked={sel.has(t.personId)} onChange={() => setSel(s => { const n = new Set(s); if (n.has(t.personId)) n.delete(t.personId); else n.add(t.personId); return n; })} />}</td>
+            <td><strong>{t.name}</strong><div className="cell-sub mono">{t.code}</div></td>
+            <td><Rate value={t.attendanceRate} /></td>
+            <td>{t.certificate
+              ? <button className="link-btn" onClick={() => setOpen(t.certificate!._id)}><Tag tone={cdr.STATUS_TONE[t.certificate.status] || 'gray'}>{cdr.CERT_LABEL[t.certificate.status]}</Tag> {t.certificate.number && <span className="mono">{t.certificate.number}</span>}</button>
+              : t.eligible ? <Tag tone="green">Eligible</Tag>
+              : <span className="cell-sub">{t.reasons.join('; ')}</span>}</td>
+          </tr>
+        ))}</tbody>
+      </table>
+      {open && <CertificateModal id={open} onClose={() => setOpen(null)} onChanged={load} />}
+    </div>
   );
 }

@@ -796,3 +796,35 @@ textarea.news-body { min-height: 260px; font-family: inherit; line-height: 1.55;
   .person-progress { grid-template-columns: minmax(0, 1fr); }
 }
 .cdr-kpis { grid-template-columns: repeat(auto-fit, minmax(min(210px, 100%), 1fr)); }
+
+/* ── Training registry phase 3: certificates, verification, skills passport ── */
+.cert-steps { list-style: none; margin: 0 0 12px; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(170px, 100%), 1fr)); gap: 8px; }
+.cert-steps li { display: flex; gap: 8px; align-items: flex-start; background: var(--bg); border-radius: 8px; padding: 9px 10px; font-size: 13px; }
+.cert-steps li > span { width: 22px; height: 22px; flex: none; border-radius: 50%; display: inline-grid; place-items: center; background: var(--surface); border: 1px solid var(--border2); font-size: 11px; }
+.cert-steps li.done > span { background: var(--success); border-color: var(--success); color: #fff; }
+.cert-revoke { margin-top: 14px; border-top: 1px solid var(--border); padding-top: 10px; font-size: 13px; }
+.cert-revoke summary { cursor: pointer; color: #a02020; font-weight: 600; }
+.verify-card { max-width: 560px; }
+.verify-result { border-radius: 10px; padding: 14px 16px; border: 2px solid; }
+.verify-result.valid { border-color: var(--success); background: #f0faf4; }
+.verify-result.revoked { border-color: var(--danger); background: #fdf1f1; }
+.verify-badge { font-size: 18px; font-weight: 800; letter-spacing: .5px; margin-bottom: 10px; }
+.verify-result.valid .verify-badge { color: #17633a; } .verify-result.revoked .verify-badge { color: #a02020; }
+.verify-result dl { display: grid; grid-template-columns: 120px minmax(0, 1fr); gap: 6px 12px; margin: 0; font-size: 14px; }
+.verify-result dt { color: var(--text3); font-size: 12px; padding-top: 2px; }
+.verify-result dd { margin: 0; word-break: break-word; }
+.verify-offline { margin-top: 10px; background: #fff4dc; color: #7a5000; border-radius: 6px; padding: 8px 10px; font-size: 12.5px; }
+.passport-hd { display: flex; justify-content: space-between; align-items: center; gap: 12px; background: var(--navy); color: #fff; border-radius: 10px; padding: 14px 16px; }
+.passport-hd .cell-sub { color: rgba(255,255,255,.7); }
+.passport-name { font-size: 20px; font-weight: 800; }
+.passport-count { text-align: center; display: grid; } .passport-count b { font-size: 26px; line-height: 1; } .passport-count span { font-size: 11px; opacity: .8; }
+.passport-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.passport-list li { display: flex; justify-content: space-between; align-items: center; gap: 10px; border: 1px solid var(--border); border-radius: 8px; padding: 9px 11px; font-size: 13.5px; }
+.verify-chip { white-space: nowrap; font-size: 12px; font-weight: 700; padding: 4px 9px; border-radius: 12px; text-decoration: none; }
+.verify-chip.valid { background: #e6f6ec; color: #17633a; } .verify-chip.revoked { background: #fde8e8; color: #a02020; }
+.passport-panel { display: grid; gap: 6px; }
+@media (max-width: 480px) {
+  .verify-result dl { grid-template-columns: minmax(0, 1fr); gap: 2px; }
+  .verify-result dd { margin-bottom: 6px; }
+  .privacy-card.verify-card { padding: 18px; }
+}
