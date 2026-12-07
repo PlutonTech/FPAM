@@ -29,7 +29,7 @@
     if (!d) return '';
     try { return new Date(d).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }); } catch (e) { return ''; }
   }
-  function newsLink(slug) { return 'news.html?a=' + encodeURIComponent(slug); }
+  function newsLink(slug) { return '/news?a=' + encodeURIComponent(slug); }
 
   // ── Ticker ────────────────────────────────────────────────────────────────
   function ticker() {
@@ -42,7 +42,7 @@
         items.forEach(function (it) {
           var span = el('span', 'tt-item');
           var a = el('a', '', it.title);
-          a.href = it.slug ? newsLink(it.slug) : 'news.html';
+          a.href = it.slug ? newsLink(it.slug) : '/news';
           a.style.color = 'inherit';
           span.appendChild(a);
           var sep = el('span', 'tt-sep', '◆');
@@ -100,7 +100,7 @@
         document.title = n.title + ' — FPAM News';
         root.textContent = '';
         var back = el('a', 'news-back');
-        back.href = 'news.html'; back.appendChild(icon('fa-arrow-left')); back.appendChild(document.createTextNode(' All news'));
+        back.href = '/news'; back.appendChild(icon('fa-arrow-left')); back.appendChild(document.createTextNode(' All news'));
         root.appendChild(back);
         var art = el('article', 'news-article');
         art.appendChild(el('div', 'article-tag', n.category));
@@ -123,7 +123,7 @@
       }).catch(function () {
         root.textContent = '';
         var p = el('p', 'news-msg', 'That article could not be found. ');
-        var a = el('a', '', 'See all news'); a.href = 'news.html'; p.appendChild(a);
+        var a = el('a', '', 'See all news'); a.href = '/news'; p.appendChild(a);
         root.appendChild(p);
       });
       return;
@@ -257,7 +257,7 @@
     Array.prototype.forEach.call(document.querySelectorAll('.js-year'), function (e) { e.textContent = y; });
   }
 
-  // ── Asset list (assets.html) ──────────────────────────────────────────────
+  // ── Asset list (/assets) ──────────────────────────────────────────────
   // Approved assets with public details only: name, type, MDA, location, one photo.
   var CATEGORY_TYPES = {
     government: ['Administrative Office', 'Court', 'Hospital', 'School', 'Laboratory', 'Warehouse'],

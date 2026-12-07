@@ -71,8 +71,8 @@ function PublicScan({ id }: { id: string }) {
             <div className="scan-actions">
               {asset
                 ? <button className="btn btn-primary" onClick={() => setReporting(true)}><i className="fa-solid fa-triangle-exclamation" /> Report a problem</button>
-                : <a className="btn btn-primary" href={`/complaint.html?asset=${encodeURIComponent(id)}`}><i className="fa-solid fa-triangle-exclamation" /> Report a problem</a>}
-              <a className="btn btn-ghost" href={LOGIN_URL || '/login.html'}><i className="fa-solid fa-right-to-bracket" /> Staff sign-in</a>
+                : <a className="btn btn-primary" href={`/complaint?asset=${encodeURIComponent(id)}`}><i className="fa-solid fa-triangle-exclamation" /> Report a problem</a>}
+              <a className="btn btn-ghost" href={LOGIN_URL || '/login'}><i className="fa-solid fa-right-to-bracket" /> Staff sign-in</a>
             </div>
           </>
         )}

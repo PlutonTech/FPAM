@@ -6,9 +6,11 @@
      - Built assets (hashed filenames): cache first.
      - Fonts / icon CSS: cached, refreshed in the background.
      - API calls and map tiles: never cached. */
-const VERSION = 'fpamas-v2';   // bumped when built files moved from assets/ to static/
+const VERSION = 'fpamas-v3';   // v3: clean URLs (the host redirects /app/index.html → /app)
 const SCOPE = self.registration.scope;               // e.g. https://site/app/
-const SHELL = SCOPE + 'index.html';
+// The app shell is cached under the scope URL itself: with clean URLs the host
+// redirects /app/index.html, and a cached redirect cannot be served as a page.
+const SHELL = SCOPE;
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(VERSION).then(c => c.add(SHELL)).then(() => self.skipWaiting()));

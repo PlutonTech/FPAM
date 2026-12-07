@@ -9,7 +9,7 @@ import AuthedImage from '../components/AuthedImage';
 import { formatDate, timeAgo } from '../lib/assets';
 import type { NewsItem } from '../api/publicSite';
 
-// Write and publish news for the public website: news.html and the
+// Write and publish news for the public website: /news and the
 // "Latest News" ticker on every public page read from here.
 
 export default function NewsAdminPage() {
@@ -37,7 +37,7 @@ export default function NewsAdminPage() {
       <header className="page-header">
         <div><h1 className="page-title">News</h1><div className="page-sub">Articles for the public website's News page and the "Latest News" ticker</div></div>
         <div className="row">
-          <a className="btn btn-ghost btn-sm" href="/news.html" target="_blank" rel="noreferrer"><i className="fa-solid fa-arrow-up-right-from-square" /> View news page</a>
+          <a className="btn btn-ghost btn-sm" href="/news" target="_blank" rel="noreferrer"><i className="fa-solid fa-arrow-up-right-from-square" /> View news page</a>
           <button className="btn btn-primary btn-sm" onClick={() => setEditing('new')}><i className="fa-solid fa-plus" /> New article</button>
         </div>
       </header>
